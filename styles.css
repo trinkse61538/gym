@@ -581,3 +581,48 @@ body:not([data-theme="lime"]) .cardio-check input{accent-color:var(--accent)}
  .topbar-right{gap:6px}
  .topbar{padding-left:12px;padding-right:10px}
 }
+
+/* GymOS v5.2 · large exercise media and in-place rest timer */
+[data-image-preview]{cursor:zoom-in;outline-offset:3px;-webkit-tap-highlight-color:transparent}
+.workout-exercise .exercise-toggle .workout-thumb{width:132px;height:96px;aspect-ratio:11/8}
+.workout-thumb[data-image-preview]::after{content:'Phóng to ↗';position:absolute;top:7px;right:7px;z-index:3;padding:4px 7px;border:1px solid #ffffff38;border-radius:999px;background:#081116d9;color:#edf7f2;font-size:8px;font-weight:800;letter-spacing:.03em;pointer-events:none;box-shadow:0 3px 12px #0008}
+body.media-overlay-open{overflow:hidden}
+.image-lightbox{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:18px;background:#050b0ee8;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:lightbox-in .18s ease-out}
+.image-lightbox-panel{position:relative;width:min(960px,96vw);max-height:94dvh;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:10px;padding:18px;border:1px solid #526963;border-radius:22px;background:#111c22;box-shadow:0 28px 100px #000c}
+.image-lightbox-media{min-height:0;display:grid;place-items:center;overflow:auto;border-radius:15px;background:#081116;touch-action:pinch-zoom}
+.image-lightbox-photo{display:block;max-width:100%;max-height:78dvh;width:auto;height:auto;object-fit:contain}
+.image-lightbox-title{color:#edf5f2;text-align:center;font-size:15px;font-weight:760;line-height:1.35}
+.image-lightbox-panel>small{color:#89a09f;text-align:center;font-size:10px}
+.image-lightbox-close,.rest-timer-close{position:absolute;top:9px;right:9px;z-index:4;width:42px;height:42px;display:grid;place-items:center;border:1px solid #ffffff35;border-radius:50%;background:#081116e8;color:#fff;font-size:27px;line-height:1;box-shadow:0 6px 18px #0008}
+@keyframes lightbox-in{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
+
+.rest-timer-popover{position:fixed;right:24px;bottom:24px;z-index:95;width:min(340px,calc(100vw - 32px));padding:20px;border:1px solid var(--accent-line);border-radius:22px;background:linear-gradient(145deg,#20372f,#111d23 72%);box-shadow:0 24px 70px #000c,0 0 0 1px #ffffff0a;transform:translateY(16px) scale(.97);opacity:0;transition:opacity .16s ease,transform .16s ease}
+.rest-timer-popover.is-visible{opacity:1;transform:translateY(0) scale(1)}
+.rest-timer-popover[hidden]{display:none!important}
+.rest-timer-label{color:var(--lime);font-size:10px;font-weight:850;letter-spacing:.16em}
+.rest-timer-popover h2{margin:5px 46px 12px 0;font-size:20px;line-height:1.2}
+.rest-timer-ring{--timer-progress:0%;position:relative;width:112px;height:112px;margin:8px auto 12px;display:grid;place-items:center;border-radius:50%;background:conic-gradient(var(--lime) var(--timer-progress),#30413f 0);box-shadow:0 0 28px var(--accent-glow)}
+.rest-timer-ring::before{content:'';position:absolute;inset:8px;border-radius:50%;background:#111d23}
+.rest-timer-ring span{position:relative;z-index:1;color:#f5faf7;font-size:29px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.05em}
+.rest-timer-popover p{color:#a9bdbb;text-align:center;font-size:11px;line-height:1.45}
+.rest-timer-actions{display:flex;justify-content:center;gap:8px;margin-top:14px}
+.rest-timer-popover.is-finished{border-color:var(--lime);animation:timer-finished .7s ease 2}
+.rest-timer-popover.is-finished .rest-timer-ring{background:var(--lime)}
+@keyframes timer-finished{50%{box-shadow:0 24px 70px #000c,0 0 0 7px var(--accent-glow)}}
+
+@media(max-width:600px){
+ .workout-exercise .exercise-toggle{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;align-items:start}
+ .workout-exercise .exercise-toggle .workout-thumb{width:100%;height:auto;max-height:220px;aspect-ratio:16/9;border-radius:14px}
+ .workout-exercise .exercise-toggle .exercise-title{width:100%}
+ .workout-thumb[data-image-preview]::after{content:'Chạm để phóng to ↗';top:9px;right:9px;padding:5px 8px;font-size:9px}
+ .image-lightbox{padding:8px}
+ .image-lightbox-panel{width:100%;max-height:calc(100dvh - 16px);padding:10px;border-radius:17px}
+ .image-lightbox-photo{max-height:78dvh}
+ .image-lightbox-close{top:8px;right:8px}
+ .rest-timer-popover{left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:auto;padding:17px 18px 16px;border-radius:20px}
+ .rest-timer-popover h2{text-align:center;margin:4px 38px 8px;font-size:18px}
+ .rest-timer-label{text-align:center}
+ .rest-timer-ring{width:104px;height:104px;margin:7px auto 8px}
+ .rest-timer-ring span{font-size:27px}
+ .rest-timer-actions .btn{flex:1;white-space:normal}
+}

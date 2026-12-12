@@ -18,7 +18,7 @@ const initial = () => ({version:1,settings:{nickname:'Khai Trí',height:171,star
 const THEMES={lime:{label:'Xanh lá · đen',color:'#c8f376'},purple:{label:'Tím · đen',color:'#b48cff'},orange:{label:'Cam · đen',color:'#ff9f43'},cyan:{label:'Xanh ngọc · đen',color:'#5de1d0'}};
 let state;
 try {const loaded=JSON.parse(localStorage.getItem(STORE) || 'null'); state = loaded && typeof loaded === 'object' ? {...initial(),...loaded,settings:{...initial().settings,...(loaded.settings||{})},logs:loaded.logs||{},skips:loaded.skips||{},drafts:loaded.drafts||{},weights:Array.isArray(loaded.weights)?loaded.weights:[]} : initial(); if(!state.settings.nickname || state.settings.nickname==='Khải Trí' || state.settings.nickname==='Khai Tri') state.settings.nickname='Khai Trí';} catch {state=initial();}
-let route='home', weekStart=monday(today()), exerciseFilter='all', exerciseQuery='', cardioFilter='all', cardioGoalFilter='all', cardioEquipFilter='all', selectedExercise=null, workoutDate=null, workoutType=null, timerStart=null, timerLeft=0, timerHandle=null, promptModal=null;
+let route='home', weekStart=monday(today()), exerciseFilter='all', exerciseQuery='', cardioFilter='all', cardioGoalFilter='all', cardioEquipFilter='all', selectedExercise=null, workoutDate=null, workoutType=null, timerStart=null, timerEndAt=0, timerDuration=0, timerLeft=0, timerHandle=null, promptModal=null, imageLightboxTrigger=null;
 const sessionName = type => SESSIONS[type]?.name || 'Nghỉ / đi bộ nhẹ';
 const getGroup = x => x?.groupId || (Object.entries({chest:'Ngực',back:'Lưng',shoulders:'Vai',legs:'Chân',glutes:'Mông',biceps:'Tay trước',triceps:'Tay sau',core:'Core'}).find(([,name])=>(x?.group||'').includes(name))?.[0]||'other');
 const muscleName = id => id==='cardio'?'Tim mạch':MUSCLE_GROUPS.find(g=>g.id===id)?.name || 'Khác';
@@ -106,7 +106,8 @@ function previewImg(ex, id, cls='exercise-cover', label=''){
   const sourceId=EXERCISE_APPROX_MEDIA[id]===false?null:EXERCISE_MEDIA[id];
   const approximate=EXERCISE_APPROX_MEDIA[id]===true;
   const title=esc(label||ex?.vi||'Bài tập');
-  if(generated){return `<div class="${cls} exercise-media gym-local-media"><img class="exercise-photo" loading="lazy" decoding="async" src="${generated}" alt="Hình tham khảo: ${title}"><span class="media-provenance">HÌNH MINH HỌA AI · XEM VIDEO KIỂM TRA FORM</span></div>`;}
+  const previewAttrs=`data-image-preview data-image-title="${title}" role="button" tabindex="0" aria-label="Phóng to hình ${title}"`;
+  if(generated){return `<div class="${cls} exercise-media gym-local-media" ${previewAttrs}><img class="exercise-photo" loading="lazy" decoding="async" src="${generated}" alt="Hình tham khảo: ${title}"><span class="media-provenance">HÌNH MINH HỌA AI · XEM VIDEO KIỂM TRA FORM</span></div>`;}
 
   const note=`${title} · ${esc(ex?.equipment||'')}`;
   if(!sourceId){return `<div class="${cls} exercise-media exercise-media-empty" role="img" aria-label="Chưa có hình minh họa đã kiểm chứng cho ${title}"><div class="exercise-media-placeholder"><span>CHƯA CÓ ẢNH ĐÚNG</span><strong>${title}</strong><small>${esc(ex?.equipment||'Mở video để xem kỹ thuật')}</small></div></div>`;}
@@ -115,9 +116,9 @@ function previewImg(ex, id, cls='exercise-cover', label=''){
   const provenance=approximate?'<span class="media-provenance">Ảnh biến thể tham khảo, chưa khớp hoàn toàn · xem video đúng bài</span>':'';
   const fail=`<div class="exercise-media-placeholder media-error"><span>ẢNH CHƯA TẢI ĐƯỢC</span><strong>${title}</strong><small>Chạm Video để xem kỹ thuật chuẩn</small></div>`;
   if(cls==='exercise-visual'){
-    return `<div class="${cls} exercise-media exercise-media-pair" aria-label="Hai tư thế bắt đầu và kết thúc của ${title}"><div class="exercise-pair-grid"><a href="${path}/0.jpg" target="_blank" rel="noopener noreferrer" class="exercise-frame"><img class="exercise-photo" src="${path}/0.jpg" data-fallback-src="${backupPath}/0.jpg" alt="${title}, tư thế bắt đầu" loading="lazy" decoding="async"><span>BẮT ĐẦU</span></a><a href="${path}/1.jpg" target="_blank" rel="noopener noreferrer" class="exercise-frame"><img class="exercise-photo" src="${path}/1.jpg" data-fallback-src="${backupPath}/1.jpg" alt="${title}, tư thế kết thúc" loading="lazy" decoding="async"><span>KẾT THÚC</span></a></div>${provenance}${fail}</div>`;
+    return `<div class="${cls} exercise-media exercise-media-pair" aria-label="Hai tư thế bắt đầu và kết thúc của ${title}"><div class="exercise-pair-grid"><a href="${path}/0.jpg" target="_blank" rel="noopener noreferrer" class="exercise-frame" data-image-preview data-image-title="${title} · Tư thế bắt đầu"><img class="exercise-photo" src="${path}/0.jpg" data-fallback-src="${backupPath}/0.jpg" alt="${title}, tư thế bắt đầu" loading="lazy" decoding="async"><span>BẮT ĐẦU</span></a><a href="${path}/1.jpg" target="_blank" rel="noopener noreferrer" class="exercise-frame" data-image-preview data-image-title="${title} · Tư thế kết thúc"><img class="exercise-photo" src="${path}/1.jpg" data-fallback-src="${backupPath}/1.jpg" alt="${title}, tư thế kết thúc" loading="lazy" decoding="async"><span>KẾT THÚC</span></a></div>${provenance}${fail}</div>`;
   }
-  return `<div class="${cls} exercise-media" role="img" aria-label="Hình bài tập ${title}"><img class="exercise-photo" src="${path}/0.jpg" data-fallback-src="${backupPath}/0.jpg" alt="${title}" loading="lazy" decoding="async">${provenance}${fail}</div>`;
+  return `<div class="${cls} exercise-media" ${previewAttrs}><img class="exercise-photo" src="${path}/0.jpg" data-fallback-src="${backupPath}/0.jpg" alt="${title}" loading="lazy" decoding="async">${provenance}${fail}</div>`;
 }
 function breathingBullets(x){
  if(!x) return [];
@@ -294,11 +295,54 @@ function workout(){
  return `${morningPanel()}<div class="buttonrow" style="margin-bottom:16px">${btn('← Lịch tập','go-week','btn small outline')}${cardio?btn('♡ Cardio','go-cardio','btn small outline'):''}${completed?'<span class="chip green">✓ Buổi đã hoàn thành · chỉnh sửa được</span>':''}</div><div class="session-header"><div class="eyebrow">${dateTitle(date)} · ${cardio?'CARDIO & SỨC BỀN':'STRENGTH'}</div><h1>${esc(s.name)} <span style="color:var(--lime)">/ ${esc(s.title)}</span></h1><p class="muted" style="margin:10px 0 23px">${esc(s.description)} · ${cardio?(type==='N'?'20 phút phục hồi':s.cardioMode==='circuit'?'5 bài circuit · 25–35 phút':'Mục tiêu 60 phút (tăng dần theo sức)'):'5–6 bài · khoảng 60 phút'}</p></div>
  <div class="workout-layout"><div class="stack">${!cardio?readinessPanel(date,draft,!!completed):''}<div class="panel"><div class="panel-heading"><h2>${cardio?'Bài cardio hôm nay':'Bài tập hôm nay'}</h2><span class="chip">${cardio?draft.exerciseIds.length+' bài cardio':draft.exerciseIds.length+' bài tạ'}</span></div>${cardio?cardioWorkoutEditor(s,draft):strengthWorkoutEditor(s,draft,date)}</div>
  <div class="panel"><div class="panel-heading"><h3>Hoàn thành buổi tập</h3><span class="chip green" id="checkedSets">${cardio?draft.cardioChecked.length+' bài đã tick':doneSets+' set đã tick'}</span></div>${cardio?'':`<div class="form-grid"><label class="form-label">Thời lượng thực tế (phút)<input id="sessionMinutes" type="number" class="field" min="0" max="240" value="${esc(draft.minutes)}"></label><label class="form-label">Mức gắng sức (0–10)<input id="effort" type="number" class="field" min="0" max="10" value="${esc(draft.effort)}"></label></div>`}<label class="form-label" style="margin-top:14px">Ghi chú (cảm giác khi tập, máy bận, đau ở đâu…)<textarea id="sessionNotes" class="field" rows="3" placeholder="Ví dụ: đạp xe 20 phút, RPE 4, vẫn nói chuyện thoải mái...">${esc(draft.notes)}</textarea></label><div class="finishbar"><div class="buttonrow">${btn(completed?'Lưu chỉnh sửa ✓':'✓ Hoàn thành buổi tập','finish-session','btn primary')}${completed?btn('Xóa buổi tập','delete-session','btn danger'):''}</div><p class="muted-sm">Khi lưu, lịch tuần tự tính lại; những buổi cardio khác cũng thay thế được buổi treadmill. Nhật ký chỉ lưu trên thiết bị.</p></div></div></div>
- <div class="stack"><div class="timer-box"><div class="eyebrow">${cardio?'ĐỒNG HỒ NHỊP / NGHỈ':'ĐỒNG HỒ NGHỈ SET'}</div><div class="timer-value" id="timerValue">${formatTimer(timerLeft)}</div><div class="buttonrow">${btn('30 giây','set-timer','btn small',`data-seconds="30"`)}${btn('60 giây','timer60','btn small')}${btn('90 giây','timer90','btn small')}${btn('Dừng','timerstop','btn small outline')}</div><div class="smallprint">Đây là đồng hồ nghỉ, không thay thế đồng hồ cardio theo thời gian thực.</div></div><div class="panel"><h3>Hướng dẫn phục hồi</h3><p class="muted-sm" style="margin-top:10px">${cardio?'Đừng cố tập HIIT để bù thời gian. Ưu tiên mức vừa, tăng thời lượng mỗi khi đã quen.':'Nghỉ ít nhất 48 giờ trước khi tập nặng lại cùng nhóm cơ; nếu còn mỏi, giảm tải hoặc dời buổi.'}</p></div>${healthNote()}</div></div>`;
+ <div class="stack"><div class="timer-box"><div class="eyebrow">${cardio?'ĐỒNG HỒ NHỊP / NGHỈ':'ĐỒNG HỒ NGHỈ SET'}</div><div class="timer-value" id="timerValue" data-timer-display>${formatTimer(timerLeft)}</div><div class="buttonrow">${btn('30 giây','set-timer','btn small',`data-seconds="30"`)}${btn('60 giây','timer60','btn small')}${btn('90 giây','timer90','btn small')}${btn('Dừng','timerstop','btn small outline')}</div><div class="smallprint">Khi bắt đầu nghỉ, đồng hồ nổi sẽ hiện ngay trên màn hình hiện tại.</div></div><div class="panel"><h3>Hướng dẫn phục hồi</h3><p class="muted-sm" style="margin-top:10px">${cardio?'Đừng cố tập HIIT để bù thời gian. Ưu tiên mức vừa, tăng thời lượng mỗi khi đã quen.':'Nghỉ ít nhất 48 giờ trước khi tập nặng lại cùng nhóm cơ; nếu còn mỏi, giảm tải hoặc dời buổi.'}</p></div>${healthNote()}</div></div>`;
 }
 function formatTimer(sec){const v=Math.max(0,sec);return `${String(Math.floor(v/60)).padStart(2,'0')}:${String(v%60).padStart(2,'0')}`;}
-function stopTimer(){if(timerHandle)clearInterval(timerHandle);timerHandle=null;timerLeft=0;const e=$('#timerValue');if(e)e.textContent='00:00';}
-function startTimer(sec){stopTimer();timerLeft=sec;timerStart=Date.now();const node=$('#timerValue');if(node)node.textContent=formatTimer(sec);timerHandle=setInterval(()=>{timerLeft=Math.max(0,sec-Math.floor((Date.now()-timerStart)/1000));const e=$('#timerValue');if(e)e.textContent=formatTimer(timerLeft);if(timerLeft===0){clearInterval(timerHandle);timerHandle=null;toast('Đã hết giờ nghỉ. Bạn có thể bắt đầu set tiếp theo.');}},250);}
+function updateTimerUI(){
+ const value=formatTimer(timerLeft);
+ document.querySelectorAll('[data-timer-display]').forEach(node=>{node.textContent=value;});
+ const ring=$('#restTimerRing');
+ if(ring){const progress=timerDuration?Math.max(0,Math.min(100,timerLeft/timerDuration*100)):0;ring.style.setProperty('--timer-progress',`${progress}%`);ring.setAttribute('aria-label',`Còn ${timerLeft} giây nghỉ`);}
+}
+function showRestTimer(){const popup=$('#restTimerPopover');if(!popup)return;popup.hidden=false;requestAnimationFrame(()=>popup.classList.add('is-visible'));}
+function hideRestTimer(){const popup=$('#restTimerPopover');if(!popup)return;popup.classList.remove('is-visible');popup.hidden=true;}
+function clearTimerHandle(){if(timerHandle)clearInterval(timerHandle);timerHandle=null;}
+function stopTimer(){clearTimerHandle();timerStart=null;timerEndAt=0;timerDuration=0;timerLeft=0;updateTimerUI();hideRestTimer();}
+function finishTimer(){
+ clearTimerHandle();timerLeft=0;updateTimerUI();
+ const popup=$('#restTimerPopover'),title=$('#restTimerTitle');
+ if(popup){popup.classList.add('is-finished');showRestTimer();}
+ if(title)title.textContent='Hết giờ — bắt đầu set tiếp theo';
+ if('vibrate' in navigator)navigator.vibrate([140,80,140]);
+ toast('Đã hết giờ nghỉ. Bạn có thể bắt đầu set tiếp theo.');
+}
+function tickTimer(){timerLeft=Math.max(0,Math.ceil((timerEndAt-Date.now())/1000));updateTimerUI();if(timerLeft===0)finishTimer();}
+function startTimer(sec){
+ clearTimerHandle();
+ timerDuration=Math.max(1,Math.round(Number(sec)||60));timerLeft=timerDuration;timerStart=Date.now();timerEndAt=timerStart+timerDuration*1000;
+ const popup=$('#restTimerPopover'),title=$('#restTimerTitle');
+ if(popup)popup.classList.remove('is-finished');if(title)title.textContent=`Nghỉ ${timerDuration} giây`;
+ updateTimerUI();showRestTimer();timerHandle=setInterval(tickTimer,250);
+}
+function addRestTime(sec){
+ const extra=Math.max(1,Math.round(Number(sec)||15));
+ if(!timerHandle||timerLeft<=0){startTimer(extra);return;}
+ timerEndAt+=extra*1000;timerDuration+=extra;timerLeft=Math.max(0,Math.ceil((timerEndAt-Date.now())/1000));
+ const title=$('#restTimerTitle');if(title)title.textContent=`Đã cộng ${extra} giây nghỉ`;updateTimerUI();showRestTimer();
+}
+function openImageLightbox(target){
+ const image=target.matches?.('img.exercise-photo')?target:target.querySelector?.('img.exercise-photo');
+ if(!image||target.closest('.exercise-media')?.classList.contains('media-failed'))return;
+ closeImageLightbox(false);imageLightboxTrigger=target;
+ const overlay=document.createElement('div');overlay.className='image-lightbox';overlay.id='exerciseImageLightbox';
+ overlay.innerHTML='<div class="image-lightbox-panel" role="dialog" aria-modal="true" aria-labelledby="imageLightboxTitle"><button type="button" class="image-lightbox-close" data-action="image-close" aria-label="Đóng hình phóng to">×</button><div class="image-lightbox-media"></div><p id="imageLightboxTitle" class="image-lightbox-title"></p><small>Chạm vùng tối hoặc nút × để đóng</small></div>';
+ const enlarged=document.createElement('img');enlarged.className='image-lightbox-photo';enlarged.src=image.currentSrc||image.src;enlarged.alt=image.alt||'Hình minh họa bài tập';
+ overlay.querySelector('.image-lightbox-media').appendChild(enlarged);overlay.querySelector('#imageLightboxTitle').textContent=target.dataset.imageTitle||image.alt||'Hình minh họa bài tập';
+ document.body.appendChild(overlay);document.body.classList.add('media-overlay-open');
+ overlay.addEventListener('click',event=>{if(event.target===overlay)closeImageLightbox();});
+ overlay.querySelector('.image-lightbox-close')?.focus({preventScroll:true});
+}
+function closeImageLightbox(restoreFocus=true){const overlay=$('#exerciseImageLightbox');if(!overlay)return;overlay.remove();document.body.classList.remove('media-overlay-open');if(restoreFocus)imageLightboxTrigger?.focus?.({preventScroll:true});imageLightboxTrigger=null;}
 function pendingHistory(){const items=Object.entries(state.drafts).filter(([d,x])=>!state.logs[d]?.completed&&x?.type).sort((a,b)=>b[0].localeCompare(a[0]));return items.length?`<section class="panel"><h2>Buổi đang tập · Đã giữ tiến độ</h2>${items.map(([date,x])=>`<div class="session-card"><div class="session-info"><strong>${esc(sessionName(x.type))}</strong><p>${niceDate(date)} · ${Object.values(x.exercises||{}).reduce((n,e)=>n+(e.sets||[]).filter(z=>z.done).length,0)} set đã tick</p></div>${btn('Tiếp tục','open-workout','btn small primary',`data-date="${date}" data-type="${x.type}"`)}${date<today()?btn('Chuyển sang hôm nay','resume-draft','btn small outline',`data-date="${date}"`):''}</div>`).join('')}</section>`:'';}
 function history(){const logs=Object.entries(state.logs).filter(([,x])=>x?.completed).sort((a,b)=>b[0].localeCompare(a[0]));return `${title('LỊCH SỬ TẬP LUYỆN','Nhật ký của bạn','Mỗi buổi được lưu cùng set, rep, mức tạ, thay thế bài và ghi chú. Có thể mở lại để sửa.')}${pendingHistory()}${logs.length?`<div class="list-log">${logs.map(([date,x])=>`<div class="log-item"><div class="log-item-inner"><div class="log-icon">${SESSIONS[x.type]?.icon||'✓'}</div><div><h3>${esc(sessionName(x.type))} <span class="chip green">✓</span></h3><p>${esc(dateTitle(date))} · ${esc(x.minutes||'—')} phút${x.type==='C'?` · ${esc(x.speed||'—')} km/h · dốc ${esc(x.incline||0)}%`:''}${isCardio(x.type)?` · RPE ${esc(x.effort??'—')}/10`:''}</p>${x.notes?`<p>${esc(x.notes)}</p>`:''}</div></div>${btn('Chi tiết','open-workout','btn small',`data-date="${date}" data-type="${x.type}"`)}</div>`).join('')}</div>`:'<div class="empty"><span class="bigemoji">📓</span><h3>Chưa có buổi nào</h3><p>Hoàn thành buổi tập đầu tiên, nhật ký sẽ xuất hiện ở đây. Không cần hoàn hảo mới được ghi nhận.</p></div>'}`;}
 function weightChart(){const points=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date)).slice(-16);if(points.length<2)return '<div class="empty"><h3>Chưa đủ lần cân</h3><p>Ghi ít nhất 2 lần cân để thấy xu hướng. Cân vào cùng thời điểm trong ngày, khoảng 1 lần/tuần.</p></div>';const vals=points.map(x=>Number(x.weight)),min=Math.min(...vals)-.8,max=Math.max(...vals)+.8;const coords=vals.map((v,i)=>({x:25+i*(520/(vals.length-1)),y:190-(v-min)/(max-min)*150}));return `<svg class="weight-plot" viewBox="0 0 570 230" role="img" aria-label="Biểu đồ cân nặng từ ${esc(points[0].date)} đến ${esc(points.at(-1).date)}"><line class="gridline" x1="20" x2="550" y1="40" y2="40"/><line class="gridline" x1="20" x2="550" y1="115" y2="115"/><line class="gridline" x1="20" x2="550" y1="190" y2="190"/><polyline class="line" points="${coords.map(p=>`${p.x},${p.y}`).join(' ')}"/>${coords.map((p,i)=>`<circle cx="${p.x}" cy="${p.y}" r="4"/><text x="${p.x}" y="${p.y-11}" text-anchor="middle">${esc(vals[i])}</text>`).join('')}<text x="25" y="222">${niceDate(points[0].date)}</text><text x="545" y="222" text-anchor="end">${niceDate(points.at(-1).date)}</text></svg>`;}
@@ -344,9 +388,13 @@ function render(){document.querySelectorAll('[data-nav]').forEach(b=>b.classList
 
 // Navigation and actions use event delegation so re-rendered controls work without re-binding.
 document.addEventListener('click',event=>{
+  const imagePreview=event.target.closest?.('[data-image-preview]');if(imagePreview){event.preventDefault();openImageLightbox(imagePreview);return;}
   const nav=event.target.closest('[data-nav]');if(nav){closeModal();stopTimer();setRoute(nav.dataset.nav);return;}
   const btnEl=event.target.closest('[data-action]');if(!btnEl)return;
   const a=btnEl.dataset.action,date=btnEl.dataset.date,type=btnEl.dataset.type;
+  if(a==='image-close'){closeImageLightbox();return;}
+  if(a==='timer-dismiss'){hideRestTimer();return;}
+  if(a==='timer-add'){addRestTime(Number(btnEl.dataset.seconds)||15);return;}
   if(a==='cycle-theme'){const choices=Object.keys(THEMES);const idx=choices.indexOf(state.settings.theme||'lime');const next=choices[(idx+1)%choices.length];state.settings.theme=next;applyTheme(next);save();if(route==='settings')render();toast('Đã chuyển sang '+THEMES[next].label);return;}
   if(a==='apply-recovery'){
     if(route!=='workout'||isCardio(workoutType)||state.logs[workoutDate]?.completed)return;
@@ -436,7 +484,11 @@ document.addEventListener('change',event=>{
 document.addEventListener('input',event=>{if(event.target.id==='exerciseSearch'){exerciseQuery=event.target.value;const focus=event.target.selectionStart;render();const input=$('#exerciseSearch');input.focus();input.setSelectionRange(focus,focus);return;}if(event.target.id==='sessionNotes')captureDraftField(event.target);});
 $('#importFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const incoming=JSON.parse(await f.text());if(!incoming||typeof incoming!=='object'||incoming.version!==1||!incoming.logs||!incoming.settings||!incoming.skips||!Array.isArray(incoming.weights))throw Error('Sai định dạng sao lưu.');modal(`<h2>Nhập bản sao lưu?</h2><p>File chứa ${Object.values(incoming.logs).filter(x=>x.completed).length} buổi tập. Thao tác này <b>thay thế toàn bộ dữ liệu hiện tại</b>.</p><div class="buttonrow">${btn('Nhập và thay thế','import-confirm','btn primary')}${btn('Hủy','modal-close','btn outline')}</div>`);promptModal=incoming;}catch{toast('Không đọc được file JSON GymOS hợp lệ.');}e.target.value='';});
 document.addEventListener('click',e=>{if(e.target.closest('[data-action="import-confirm"]')){if(promptModal){state={...initial(),...promptModal,settings:{...initial().settings,...promptModal.settings},logs:promptModal.logs||{},skips:promptModal.skips||{},drafts:promptModal.drafts||{},weights:promptModal.weights||[]};applyTheme(state.settings.theme);save();promptModal=null;closeModal();setRoute('home');toast('Đã nhập bản sao lưu thành công.');}}});
-window.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+window.addEventListener('keydown',e=>{
+ const imagePreview=e.target.closest?.('[data-image-preview]');
+ if(imagePreview&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openImageLightbox(imagePreview);return;}
+ if(e.key==='Escape'){if($('#exerciseImageLightbox'))closeImageLightbox();else if($('#activeModal'))closeModal();else hideRestTimer();}
+});
 if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 applyTheme(state.settings.theme);
 render();
